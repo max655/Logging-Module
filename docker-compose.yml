@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?задайте у .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте у .env}
+      POSTGRES_DB: ${POSTGRES_DB:-logs}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  logging-module:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-logs}
+      INGEST_API_KEY: ${INGEST_API_KEY:?задайте у .env}
+      READ_API_KEY: ${READ_API_KEY:?задайте у .env}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      STORE_RAW: ${STORE_RAW:-true}
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+    restart: unless-stopped
+
+  orders-service:
+    build: .
+    command: python -m demo_services.orders_service
+    environment: &demo_env
+      LOG_URL: http://logging-module:8000
+      INGEST_API_KEY: ${INGEST_API_KEY}
+    depends_on:
+      logging-module: {condition: service_healthy}
+    restart: unless-stopped
+
+  payments-service:
+    build: .
+    command: python -m demo_services.payments_service
+    environment:
+      <<: *demo_env
+      LOG_FILE: /tmp/payments.log
+    depends_on:
+      logging-module: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  pgdata:

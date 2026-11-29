@@ -1,0 +1,6 @@
+[
+  {"timestamp": "2026-11-28T10:02:00Z", "level": "info", "service": "crm", "msg": "Контакт створено", "contact_id": 7},
+  {"time": 1795860180, "severity": "ERROR", "service": "crm", "msg": "Помилка збереження", "api_key": "sk-secret"},
+  {"level": "INFO", "service": "crm", "msg": "без часу"},
+  "not an object"
+]
